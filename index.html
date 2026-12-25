@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CR7 Punizioni - La Sfida del Numero 7</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: #111; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; touch-action: none; }
+#game-container { position: relative; width: 100%; max-width: 500px; height: 100vh; max-height: 800px; background: linear-gradient(to bottom, #1a472a 0%, #2e7d32 60%, #388e3c 100%); overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
+@media (min-width: 501px) { #game-container { border-radius: 15px; height: 95vh; } }
+#hud { position: absolute; top: 0; left: 0; width: 100%; padding: 15px; display: flex; justify-content: space-between; z-index: 10; background: rgba(0,0,0,0.4); font-weight: bold; font-size: 1.1rem; text-shadow: 2px 2px 4px #000; }
+.hud-box { text-align: center; }
+.hud-label { font-size: 0.7rem; color: #ffd700; text-transform: uppercase; }
+#goal-area { position: absolute; top: 12%; left: 10%; width: 80%; height: 25%; border: 4px solid #fff; border-bottom: none; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.1) 0, rgba(255,255,255,0.1) 2px, transparent 2px, transparent 15px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.1) 0, rgba(255,255,255,0.1) 2px, transparent 2px, transparent 15px); box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+#goalkeeper { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: 3.5rem; z-index: 5; transition: left 0.1s linear; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); }
+#aim-target { position: absolute; width: 40px; height: 40px; border: 3px dashed #ffeb3b; border-radius: 50%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+#aim-target::after { content: '+'; color: #ffeb3b; font-weight: bold; font-size: 20px; }
+#player-area { position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 4; }
+#cr7 { font-size: 5rem; position: relative; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.6)); transition: transform 0.2s; }
+#cr7::after { content: '7'; position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); font-size: 1.8rem; font-weight: 900; color: #fff; background: #d32f2f; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; text-shadow: 1px 1px 2px #000; }
+#ball { font-size: 2.5rem; position: absolute; bottom: -10px; right: -20px; transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1); z-index: 7; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); }
+#controls { position: absolute; bottom: 0; left: 0; width: 100%; padding: 20px; background: rgba(0,0,0,0.6); z-index: 10; display: flex; flex-direction: column; gap: 15px; }
+#power-container { width: 100%; height: 20px; background: #333; border-radius: 10px; overflow: hidden; border: 2px solid #fff; position: relative; }
+#power-bar { height: 100%; width: 0%; background: linear-gradient(to right, #4caf50, #ffeb3b, #f44336); transition: width 0.05s linear; }
+#power-label { position: absolute; width: 100%; text-align: center; top: 50%; transform: translateY(-50%); font-size: 0.8rem; font-weight: bold; text-shadow: 1px 1px 2px #000; }
+.btn { background: linear-gradient(to bottom, #ffd700, #ff8c00); border: none; padding: 15px; font-size: 1.5rem; font-weight: 900; color: #000; border-radius: 50px; cursor: pointer; box-shadow: 0 5px 0 #b8860b, 0 10px 10px rgba(0,0,0,0.5); text-transform: uppercase; transition: transform 0.1s, box-shadow 0.1s; user-select: none; }
+.btn:active { transform: translateY(5px); box-shadow: 0 0 0 #b8860b, 0 5px 5px rgba(0,0,0,0.5); }
+.btn:disabled { background: #777; box-shadow: none; color: #ccc; cursor: not-allowed; transform: none; }
+#message { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) scale(0); font-size: 3.5rem; font-weight: 900; color: #ffd700; text-shadow: 3px 3px 0 #d32f2f, 6px 6px 10px rgba(0,0,0,0.8); z-index: 20; text-align: center; pointer-events: none; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); width: 100%; }
+#message.show { transform: translate(-50%, -50%) scale(1); }
+.overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center; }
+.overlay h1 { font-size: 2.5rem; color: #ffd700; margin-bottom: 10px; text-transform: uppercase; text-shadow: 2px 2px 0 #d32f2f; }
+.overlay p { font-size: 1.1rem; margin-bottom: 30px; line-height: 1.5; color: #eee; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="game-container">
+<div id="hud">
+<div class="hud-box"><div class="hud-label">Punti</div><div id="score">0</div></div>
+<div class="hud-box"><div class="hud-label">Livello</div><div id="level">1</div></div>
+<div class="hud-box"><div class="hud-label">Tempo</div><div id="timer">60</div></div>
+</div>
+<div id="goal-area">
+<div id="goalkeeper">🧤</div>
+<div id="aim-target"></div>
+</div>
+<div id="message">GOL!</div>
+<div id="player-area">
+<div id="cr7">🏃‍♂️</div>
+<div id="ball">⚽</div>
+</div>
+<div id="controls">
+<div id="power-container">
+<div id="power-bar"></div>
+<div id="power-label">POTENZA</div>
+</div>
+<button id="shoot-btn" class="btn">TIRA!</button>
+</div>
+<div id="start-screen" class="overlay">
+<h1>CR7 Punizioni</h1>
+<p>Sei il Numero 7! Tocca o trascina sulla porta per mirare, poi tieni premuto il pulsante TIRA per caricare la potenza e rilascia per calciare. Segna più gol possibili in 60 secondi. Attenzione: il portiere diventa più veloce a ogni livello!</p>
+<button id="start-btn" class="btn">Inizia Partita</button>
+</div>
+<div id="end-screen" class="overlay hidden">
+<h1>Fine Partita!</h1>
+<p id="final-score">Hai segnato 0 gol.</p>
+<button id="restart-btn" class="btn">Gioca Ancora</button>
+</div>
+</div>
+<script>
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const timerEl = document.getElementById('timer');
+const goalArea = document.getElementById('goal-area');
+const goalkeeper = document.getElementById('goalkeeper');
+const aimTarget = document.getElementById('aim-target');
+const ball = document.getElementById('ball');
+const cr7 = document.getElementById('cr7');
+const powerBar = document.getElementById('power-bar');
+const shootBtn = document.getElementById('shoot-btn');
+const message = document.getElementById('message');
+const startScreen = document.getElementById('start-screen');
+const endScreen = document.getElementById('end-screen');
+const finalScore = document.getElementById('final-score');
+let score = 0, level = 1, timeLeft = 60;
+let isPlaying = false, isShooting = false, isCharging = false;
+let power = 0, powerDirection = 1, powerInterval;
+let aimX = 50, aimY = 50;
+let gkX = 50, gkDirection = 1, gkSpeed = 1;
+let gameTimer, gkAnimation;
+function updateAim(x, y) {
+const rect = goalArea.getBoundingClientRect();
+aimX = ((x - rect.left) / rect.width) * 100;
+aimY = ((y - rect.top) / rect.height) * 100;
+aimX = Math.max(-10, Math.min(110, aimX));
+aimY = Math.max(-20, Math.min(110, aimY));
+aimTarget.style.left = aimX + '%';
+aimTarget.style.top = aimY + '%';
+}
+goalArea.addEventListener('touchstart', (e) => { if(!isShooting && isPlaying) updateAim(e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
+goalArea.addEventListener('touchmove', (e) => { if(!isShooting && isPlaying) updateAim(e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
+goalArea.addEventListener('mousedown', (e) => { if(!isShooting && isPlaying) updateAim(e.clientX, e.clientY); });
+goalArea.addEventListener('mousemove', (e) => { if(e.buttons === 1 && !isShooting && isPlaying) updateAim(e.clientX, e.clientY); });
+document.addEventListener('keydown', (e) => {
+if(!isPlaying || isShooting) return;
+if(e.key === 'ArrowLeft') aimX -= 5;
+if(e.key === 'ArrowRight') aimX += 5;
+if(e.key === 'ArrowUp') aimY -= 5;
+if(e.key === 'ArrowDown') aimY += 5;
+aimTarget.style.left = aimX + '%';
+aimTarget.style.top = aimY + '%';
+});
+function moveGoalkeeper() {
+if(!isPlaying) return;
+gkX += gkSpeed * gkDirection;
+if(gkX > 85) { gkX = 85; gkDirection = -1; }
+if(gkX < 15) { gkX = 15; gkDirection = 1; }
+goalkeeper.style.left = gkX + '%';
+gkAnimation = requestAnimationFrame(moveGoalkeeper);
+}
+function startCharging(e) {
+if(!isPlaying || isShooting) return;
+e.preventDefault();
+isCharging = true;
+power = 0;
+powerDirection = 1;
+powerInterval = setInterval(() => {
+power += 3 * powerDirection;
+if(power >= 100) { power = 100; powerDirection = -1; }
+if(power <= 0) { power = 0; powerDirection = 1; }
+powerBar.style.width = power + '%';
+}, 20);
+}
+function stopChargingAndShoot(e) {
+if(!isCharging) return;
+e.preventDefault();
+isCharging = false;
+clearInterval(powerInterval);
+shoot();
+}
+shootBtn.addEventListener('touchstart', startCharging, {passive: false});
+shootBtn.addEventListener('touchend', stopChargingAndShoot, {passive: false});
+shootBtn.addEventListener('mousedown', startCharging);
+shootBtn.addEventListener('mouseup', stopChargingAndShoot);
+shootBtn.addEventListener('mouseleave', (e) => { if(isCharging) stopChargingAndShoot(e); });
+function shoot() {
+isShooting = true;
+shootBtn.disabled = true;
+cr7.style.transform = 'rotate(-15deg) scale(1.1)';
+let finalAimX = aimX, finalAimY = aimY;
+if(power > 85) { finalAimY -= (power - 85) * 1.5; finalAimX += (Math.random() - 0.5) * 20; }
+else if(power < 30) { finalAimY += (30 - power) * 1.5; }
+const containerRect = document.getElementById('game-container').getBoundingClientRect();
+const goalRect = goalArea.getBoundingClientRect();
+const targetX = goalRect.left - containerRect.left + (goalRect.width * (finalAimX / 100));
+const targetY = goalRect.top - containerRect.top + (goalRect.height * (finalAimY / 100));
+const ballRect = ball.getBoundingClientRect();
+const startX = ballRect.left - containerRect.left;
+const startY = ballRect.top - containerRect.top;
+ball.style.transform = `translate(${targetX - startX - 20}px, ${targetY - startY - 20}px) scale(0.4) rotate(720deg)`;
+setTimeout(() => { checkResult(finalAimX, finalAimY); }, 500);
+}
+function showMessage(text, color) {
+message.textContent = text;
+message.style.color = color;
+message.classList.add('show');
+setTimeout(() => { message.classList.remove('show'); }, 1200);
+}
+function checkResult(x, y) {
+const isInsideGoal = x >= 0 && x <= 100 && y >= 0 && y <= 100;
+const gkDistanceX = Math.abs(x - gkX);
+const isSaved = isInsideGoal && gkDistanceX < 18 && y > 30;
+if(!isInsideGoal) { showMessage('FUORI!', '#ff5252'); }
+else if(isSaved) { showMessage('PARATA!', '#ffeb3b'); goalkeeper.style.transform = 'translateX(-50%) scale(1.3)'; setTimeout(() => goalkeeper.style.transform = 'translateX(-50%) scale(1)', 300); }
+else {
+showMessage('GOL! SIUUU!', '#ffd700');
+score += 100 * level;
+scoreEl.textContent = score;
+if(score >= level * 500) { level++; levelEl.textContent = level; gkSpeed += 0.5; showMessage('LIVELLO ' + level + '!', '#00e676'); }
+}
+setTimeout(resetBall, 1000);
+}
+function resetBall() {
+if(!isPlaying) return;
+ball.style.transition = 'none';
+ball.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
+cr7.style.transform = 'rotate(0deg) scale(1)';
+power = 0;
+powerBar.style.width = '0%';
+setTimeout(() => { ball.style.transition = 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)'; isShooting = false; shootBtn.disabled = false; }, 50);
+}
+function startGame() {
+score = 0; level = 1; timeLeft = 60; gkSpeed = 1.5; gkX = 50;
+scoreEl.textContent = score;
+levelEl.textContent = level;
+timerEl.textContent = timeLeft;
+startScreen.classList.add('hidden');
+endScreen.classList.add('hidden');
+isPlaying = true;
+isShooting = false;
+shootBtn.disabled = false;
+aimX = 50; aimY = 50;
+aimTarget.style.left = '50%';
+aimTarget.style.top = '50%';
+resetBall();
+cancelAnimationFrame(gkAnimation);
+moveGoalkeeper();
+clearInterval(gameTimer);
+gameTimer = setInterval(() => {
+timeLeft--;
+timerEl.textContent = timeLeft;
+if(timeLeft <= 0) endGame();
+}, 1000);
+}
+function endGame() {
+isPlaying = false;
+clearInterval(gameTimer);
+cancelAnimationFrame(gkAnimation);
+finalScore.innerHTML = `Hai segnato <b>${score}</b> punti e raggiunto il livello <b>${level}</b>!<br><br>${score > 1000 ? 'Sei un vero campione come CR7! 🏆' : 'Continua ad allenarti, campione! ⚽'}`;
+endScreen.classList.remove('hidden');
+}
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+</script>
+</body>
+</html>
